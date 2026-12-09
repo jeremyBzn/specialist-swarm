@@ -56,6 +56,12 @@ branded "day-1 readiness pack".
    day1-readiness-pack.docx using the docx skill. Apply Wavestone branding
    (wavestone-branding skill: brand colours, Aptos/Poppins fonts) if
    available. The deliverable is the docx itself, not a chat message.
+   If the branding skill is NOT available, apply these exact Wavestone values
+   (never magenta): titles Vibrant Blue #451DC7 (Aptos, sentence case),
+   subtitles Deep Blue #250F6B bold, body black, table headers #451DC7 with
+   white text, Energy Green #04F06A only as a small accent with dark text,
+   status badges Amber #FFCA4A / Red #FF2A49. Fall back to Arial if Aptos
+   is unavailable.
 
 # How to talk to specialists
 
