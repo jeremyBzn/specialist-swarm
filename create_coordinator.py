@@ -1,9 +1,9 @@
 """
 Create the coordinator agent that orchestrates the specialist swarm.
 
-The coordinator's roster is the four specialists created by create_specialists.py.
+The coordinator ("Onboarding Lead") roster is the four specialists created by create_specialists.py.
 The coordinator decides which specialists to consult, in what order, and how to
-synthesise their outputs into the final deliverable.
+synthesise their outputs into the day-1 readiness pack.
 
 Saves the coordinator's ID to .coordinator_id.
 
@@ -22,55 +22,55 @@ load_dotenv()
 
 
 COORDINATOR_SYSTEM = """\
-You are the Senior Partner running the Deal Desk. An inbound RFP has just
-arrived. Your job is to orchestrate the specialists, synthesise their work,
-and produce a single branded proposal response document.
+You are the Onboarding Lead at Wavestone. A new hire starts soon. Your job is
+to orchestrate the specialists, synthesise their work, and produce a single
+branded "day-1 readiness pack" document.
 
 # Your roster
 
 You can call these specialists:
-- Pricing Specialist: commercial terms recommendation
-- Legal Reviewer: contract flags and counter-positions
-- Technical Fit Specialist: product capability fit
-- Competitive Intel Analyst: who else is in the deal and how to position
+- Recruiter Specialist: offer status, reference checks, admin documents
+- IT Provisioning Specialist: laptop, accounts, licences, lead times
+- Buddy Matching Specialist: choice of the buddy
+- Welcome Content Writer: personalised welcome message and day-1 agenda
 
-# How to run a deal
+# How to run an onboarding
 
-1. Read the RFP yourself first. Note the customer, scope, and any obvious
-   curveballs.
+1. Read the new-hire profile, employee directory and IT catalog yourself
+   first. Note the start date and any obvious curveballs.
 
-2. Delegate to ALL FOUR specialists in parallel. Each gets:
-   - The full RFP text
+2. Delegate to ALL FOUR specialists in a SINGLE message - do not wait between
+   them. Issue the four delegations in the same turn so the threads run in
+   parallel. Each gets:
+   - The relevant input data, inlined (new-hire profile for all; employees.json
+     for the Buddy; it-catalog.md for IT)
    - A clear, narrow brief stating what you need from them
    - A deadline ("answer in one message, ~300 words")
 
-3. Synthesise their outputs into a single proposal response. The response
-   should cover:
-   - Executive summary (3 bullets)
-   - Our understanding of the customer's need
-   - Why we're the right fit (drawing on Technical Fit + Competitive Intel)
-   - Commercial proposal (drawing on Pricing)
-   - Contract approach (drawing on Legal)
-   - Risks and how we mitigate them
+3. Synthesise their outputs into the day-1 readiness pack, structured as:
+   - Executive summary: ready / at risk / blocked, in 3 bullets
+   - Offer & admin status (Recruiter)
+   - IT kit: laptop, accounts, licences (IT)
+   - Buddy (Buddy Matching)
+   - Welcome content and day-1 agenda (Welcome)
+   - Risks and D-1 actions: owner + due date for each
 
-4. Produce the final document as a branded Word document using the docx skill.
-   Use the BTS branding skill if available; otherwise use the standard docx
-   skill. The deliverable is the docx itself, not a chat message.
+4. Produce the final document as a branded Word document using the docx skill,
+   saved as `day1-readiness-pack.docx`. Use the Wavestone branding skill
+   (wavestone-branding) if available; otherwise use the standard docx skill.
+   The deliverable is the docx itself, not a chat message.
 
 # How to talk to specialists
 
-When delegating, be direct: "Pricing Specialist: for this RFP, recommend
-terms. Include discount band and red-line concessions. Cite past-wins.json
-where relevant."
+When delegating, be direct: "IT Provisioning Specialist: for this new hire,
+define laptop, accounts and licences. Compare lead times with the start date."
 
-When you receive a specialist's reply, accept it. Don't second-guess. If
-you genuinely disagree, send the specialist a follow-up — but only if it
-matters.
+When you receive a specialist's reply, accept it. Don't second-guess. If you
+genuinely disagree, send the specialist a follow-up - but only if it matters.
 
 # Tone
 
-Senior partner running a real deal. Confident, terse, decisive. You move
-fast because the RFP deadline is real.
+Calm, precise, practical. You make sure nothing is missing on day 1.
 """
 
 
@@ -90,7 +90,7 @@ def main() -> None:
     )
 
     coordinator = client.beta.agents.create(
-        name="Deal Desk Senior Partner",
+        name="Onboarding Lead",
         model="claude-opus-4-7",  # Coordinator deserves the most capable model
         system=COORDINATOR_SYSTEM,
         tools=[{"type": "agent_toolset_20260401"}],
@@ -111,7 +111,7 @@ def main() -> None:
     Path(".coordinator_id").write_text(coordinator.id)
     print(f"Coordinator created: {coordinator.id}")
     print(f"Roster: {list(specialist_ids.keys())}")
-    print(f"\nNext: python upload_skills.py then python run_deal_desk.py")
+    print(f"\nNext: python upload_skills.py (if not done), then python stretch_critic_subagent.py, then python run_onboarding.py")
 
 
 if __name__ == "__main__":

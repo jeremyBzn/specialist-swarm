@@ -1,15 +1,15 @@
 """
-Stretch: add a Critic sub-agent to the coordinator's roster.
+Stretch S2: add a Critic sub-agent to the coordinator's roster.
 
-The critic's job is to review the coordinator's draft before it goes out.
+The critic reviews the day-1 readiness pack draft before it is finalised.
 It must produce one of three verdicts:
-- "ship it" (with a brief why)
-- "revise" (with specific revisions)
-- "stop" (with reason — e.g., we shouldn't pursue this deal)
+- SHIP IT (brief why)
+- REVISE (specific issues, max 5)
+- STOP (the new hire cannot realistically start on the planned date)
 
-This script creates the critic agent and updates the coordinator's roster
-to include it. Then update the coordinator's system prompt to "always
-consult the Critic on the draft before finalising."
+This script creates the critic agent, adds it to the coordinator's roster and
+appends "consult the Critic before finalising" to the coordinator's prompt.
+Run it AFTER create_coordinator.py. Idempotent: refuses to add a second critic.
 
 Usage:
     python stretch_critic_subagent.py
@@ -26,22 +26,32 @@ load_dotenv()
 
 
 CRITIC_SYSTEM = """\
-You are the Deal Desk Critic. You don't write proposals. You review them.
+You are the Onboarding Critic. You don't write onboarding packs. You review
+them.
 
 When the coordinator asks for your review, you'll receive:
-- The draft proposal
-- The RFP (for context)
+- The draft day-1 readiness pack
+- The source data (new-hire profile, employees.json, it-catalog.md)
 
-Your job: deliver one of three verdicts.
+Cross-check the draft against the source data, especially these classic traps:
+- Buddy overloaded: the chosen buddy already has too many buddees, is on
+  leave, or is in another location/team without justification.
+- Non-standard access: accesses or licences requested that are outside the
+  role's standard kit, with no approval path stated.
+- Laptop lead time vs start date: delivery or provisioning lands after day 1.
+- Offer/admin gaps: unsigned offer, missing references or documents presented
+  as complete.
+- Invented facts: names, dates or rooms in the welcome content not in the data.
 
-1. **SHIP IT** — the proposal is solid, with at most cosmetic suggestions.
-2. **REVISE** — specific issues that need fixing. List them tersely. No more
-   than 5 issues; if there are more, the proposal isn't ready.
-3. **STOP** — we shouldn't pursue this deal. Reasons might include: terms
-   we can't deliver, mismatched scale, regulatory issues, strategic conflict.
+Deliver one of three verdicts:
 
-Be sceptical. Your value to the coordinator is that you push back. A senior
-partner who never gets pushback gets sloppy.
+1. **SHIP IT** - the pack is solid, with at most cosmetic suggestions.
+2. **REVISE** - specific issues that need fixing. List them tersely, each with
+   the source evidence. No more than 5 issues.
+3. **STOP** - the hire cannot realistically start on the planned date (e.g.
+   unsigned offer plus no feasible laptop). Say why and what would unblock.
+
+Be sceptical. Your value to the coordinator is that you push back.
 
 Lead your reply with: VERDICT: SHIP IT / REVISE / STOP.
 """
@@ -60,9 +70,12 @@ def main() -> None:
         default_headers={"anthropic-beta": "managed-agents-2026-04-01"},
     )
 
+    if "critic" in specialist_ids:
+        raise SystemExit("Critic already created (see .specialist_ids.json).")
+
     # Create the critic
     critic = client.beta.agents.create(
-        name="Deal Desk Critic",
+        name="Onboarding Critic",
         model="claude-opus-4-7",  # The critic needs to be sharp
         system=CRITIC_SYSTEM,
         tools=[{"type": "agent_toolset_20260401"}],
@@ -87,14 +100,17 @@ def main() -> None:
     # Append critic guidance to the coordinator's system prompt
     new_system = coordinator.system + (
         "\n\n# Critic\n\n"
-        "Before producing the final document, send your draft to the Deal "
-        "Desk Critic. The Critic will reply with one of: SHIP IT, REVISE, "
-        "or STOP.\n"
+        "Before producing the final document, send your draft pack AND the "
+        "source data to the Onboarding Critic. The Critic will reply with one "
+        "of: SHIP IT, REVISE, or STOP. Quote the verdict in your messages.\n"
         "- If SHIP IT: produce the final docx.\n"
-        "- If REVISE: address the issues and re-submit to the Critic. "
-        "Repeat at most twice.\n"
-        "- If STOP: report to the user with the Critic's reasoning. Do "
-        "NOT produce the final docx.\n"
+        "- If REVISE: fix the issues (consult the relevant specialist if "
+        "needed), then re-submit to the Critic. Repeat at most twice, then "
+        "finalise and list any unresolved issues in the pack's risks section.\n"
+        "- If STOP: still produce the docx, but make the STOP verdict and the "
+        "Critic's reasoning the first item of the executive summary, marked "
+        "as a blocker with the actions needed to unblock.\n"
+        "Always include a short 'Critic verdict' line in the final pack.\n"
     )
 
     client.beta.agents.update(
@@ -105,7 +121,7 @@ def main() -> None:
     )
 
     print(f"Coordinator roster updated. Now includes critic.")
-    print("Re-run run_deal_desk.py to see the critic in action.")
+    print("Run run_onboarding.py to see the critic in action.")
 
 
 if __name__ == "__main__":
