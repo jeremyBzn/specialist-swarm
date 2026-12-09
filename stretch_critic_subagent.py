@@ -19,7 +19,10 @@ import json
 import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from anthropic import Anthropic
+
+load_dotenv()
 
 
 CRITIC_SYSTEM = """\
