@@ -1,5 +1,5 @@
 """
-Run the Hire-to-Onboard swarm against the synthetic new-hire profile.
+Run the Onboarding swarm against the synthetic new hire.
 
 Inlines the new-hire profile + employees + IT catalog into the user message (simpler
 than Files API for hackathon-scale content). Streams events as they come in so
@@ -35,7 +35,7 @@ def load_inputs_as_context() -> str:
             print(f"  WARNING: {path} missing — skipping")
             continue
         print(f"  including {path.name}")
-        blocks.append(f"=====  DOCUMENT: {path.name}  =====\n{path.read_text(encoding='utf-8')}")
+        blocks.append(f"=====  DOCUMENT: {path.name}  =====\n{path.read_text()}")
     return "\n\n".join(blocks)
 
 
@@ -46,7 +46,7 @@ def main() -> None:
     if not Path(".coordinator_id").exists() or not Path(".environment_id").exists():
         raise SystemExit(
             "Missing .coordinator_id or .environment_id. Run "
-            "create_specialists.py, upload_skills.py, then create_coordinator.py first."
+            "setup_environment.py, create_specialists.py, upload_skills.py, then create_coordinator.py first."
         )
 
     coordinator_id = Path(".coordinator_id").read_text().strip()
@@ -61,23 +61,21 @@ def main() -> None:
     session = client.beta.sessions.create(
         agent=coordinator_id,
         environment_id=environment_id,
-        title="Hire-to-Onboard — day-1 readiness pack",
+        title="Onboarding — Day-1 readiness pack",
     )
     Path(".last_session_id").write_text(session.id)
 
     user_message = (
         "A new hire starts soon. Please run the standard onboarding process:\n"
-        "1. Read the new-hire profile, employees.json and it-catalog.md "
+        "1. Read the new-hire profile, employee directory and IT catalog "
         "yourself.\n"
-        "2. Delegate to all four specialists (recruiter, IT, buddy, welcome) "
-        "in parallel, in a SINGLE message - do not wait between them.\n"
-        "3. Synthesise their replies, cross-checking dates and availability.\n"
-        "4. If a Critic is on your roster, submit your draft to it before "
-        "finalising and act on its verdict.\n"
-        "5. Produce the day-1 readiness pack as a Wavestone-branded Word "
-        "document named day1-readiness-pack.docx.\n\n"
+        "2. Delegate to all four specialists in parallel, in a single message.\n"
+        "3. Synthesise their replies.\n"
+        "4. Produce the final day-1 readiness pack as a branded Word document "
+        "named day1-readiness-pack.docx if you have access to a docx skill; "
+        "otherwise output it as a structured markdown document.\n\n"
         "Specialists have their own skills attached for their respective "
-        "domains. Move fast - day 1 is coming.\n\n"
+        "domains. Move fast - day 1 is approaching.\n\n"
         f"{context}"
     )
 
@@ -119,7 +117,7 @@ def main() -> None:
 
     OUTPUT_DIR.mkdir(exist_ok=True)
     transcript_path = OUTPUT_DIR / "coordinator-transcript.txt"
-    transcript_path.write_text("".join(final_text_parts), encoding="utf-8")
+    transcript_path.write_text("".join(final_text_parts))
     print(f"\nCoordinator transcript saved to {transcript_path}")
 
     # Pull every file the agents produced in the container

@@ -1,5 +1,5 @@
 """
-Create the cloud Environment that the Hire-to-Onboard session runs in.
+Create the cloud Environment that the Onboarding swarm session runs in.
 
 Safe to run multiple times — if `.environment_id` already exists, it's reused.
 

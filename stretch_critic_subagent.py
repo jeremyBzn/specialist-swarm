@@ -1,16 +1,15 @@
 """
 Stretch S2: add a Critic sub-agent to the coordinator's roster.
 
-The Critic reviews the Onboarding Lead's draft day-1 readiness pack before it
-is finalised. It must produce one of three verdicts:
-- SHIP IT (with a brief why)
-- REVISE  (up to 5 specific issues)
-- STOP    (the new hire is not ready for day 1 - reason)
+The critic reviews the day-1 readiness pack draft before it is finalised.
+It must produce one of three verdicts:
+- SHIP IT (brief why)
+- REVISE (specific issues, max 5)
+- STOP (the new hire cannot realistically start on the planned date)
 
-This script creates the critic, adds it to the coordinator's roster and
+This script creates the critic agent, adds it to the coordinator's roster and
 appends "consult the Critic before finalising" to the coordinator's prompt.
-Run it AFTER create_coordinator.py. Idempotent: re-running does nothing if the
-critic is already wired in.
+Run it AFTER create_coordinator.py. Idempotent: refuses to add a second critic.
 
 Usage:
     python stretch_critic_subagent.py
@@ -30,35 +29,31 @@ CRITIC_SYSTEM = """\
 You are the Onboarding Critic. You don't write onboarding packs. You review
 them.
 
-When the Onboarding Lead asks for your review, you'll receive:
+When the coordinator asks for your review, you'll receive:
 - The draft day-1 readiness pack
 - The source data (new-hire profile, employees.json, it-catalog.md)
 
-Check the draft against the source data. Look in particular for:
-- A buddy who is overloaded (too many current mentees) or unavailable on the
-  start date
-- IT access that is non-standard or needs an approval that is not planned
-- A laptop (or other equipment) lead time that exceeds the time before the
-  start date
-- Offer / admin documents still unsigned or missing, hidden behind a "green"
-  status
-- Welcome content promising something that is not confirmed elsewhere
-- Contradictions between sections of the pack
+Cross-check the draft against the source data, especially these classic traps:
+- Buddy overloaded: the chosen buddy already has too many buddees, is on
+  leave, or is in another location/team without justification.
+- Non-standard access: accesses or licences requested that are outside the
+  role's standard kit, with no approval path stated.
+- Laptop lead time vs start date: delivery or provisioning lands after day 1.
+- Offer/admin gaps: unsigned offer, missing references or documents presented
+  as complete.
+- Invented facts: names, dates or rooms in the welcome content not in the data.
 
 Deliver one of three verdicts:
 
 1. **SHIP IT** - the pack is solid, with at most cosmetic suggestions.
-2. **REVISE** - specific issues that need fixing. List them tersely, with the
-   evidence (field / file) for each. No more than 5 issues; if there are more,
-   the pack isn't ready.
-3. **STOP** - the hire cannot realistically be ready for day 1 as planned
-   (e.g. offer not signed and no legal right to start, blocking compliance
-   gap). Explain why and what must happen first.
+2. **REVISE** - specific issues that need fixing. List them tersely, each with
+   the source evidence. No more than 5 issues.
+3. **STOP** - the hire cannot realistically start on the planned date (e.g.
+   unsigned offer plus no feasible laptop). Say why and what would unblock.
 
-Be sceptical. Your value is that you push back; an Onboarding Lead who never
-gets pushback gets sloppy.
+Be sceptical. Your value to the coordinator is that you push back.
 
-Lead your reply with exactly one line: VERDICT: SHIP IT / REVISE / STOP.
+Lead your reply with: VERDICT: SHIP IT / REVISE / STOP.
 """
 
 
@@ -67,9 +62,6 @@ def main() -> None:
     if not api_key:
         raise SystemExit("Set ANTHROPIC_API_KEY before running.")
 
-    for needed in (".coordinator_id", ".specialist_ids.json"):
-        if not Path(needed).exists():
-            raise SystemExit(f"Missing {needed}. Run create_coordinator.py first.")
     coordinator_id = Path(".coordinator_id").read_text().strip()
     specialist_ids = json.loads(Path(".specialist_ids.json").read_text())
 
@@ -79,9 +71,7 @@ def main() -> None:
     )
 
     if "critic" in specialist_ids:
-        print(f"Critic already exists ({specialist_ids['critic']}); nothing to do.")
-        print("(remove the 'critic' key from .specialist_ids.json to recreate it)")
-        return
+        raise SystemExit("Critic already created (see .specialist_ids.json).")
 
     # Create the critic
     critic = client.beta.agents.create(
@@ -111,17 +101,17 @@ def main() -> None:
     # Append critic guidance to the coordinator's system prompt
     new_system = coordinator.system + (
         "\n\n# Critic\n\n"
-        "Before producing the final document, send your draft pack to the "
-        "Onboarding Critic, together with the source data. The Critic replies "
-        "with one of: SHIP IT, REVISE, or STOP. Always quote the verdict line "
-        "in your chat output.\n"
+        "Before producing the final document, send your draft pack AND the "
+        "source data to the Onboarding Critic. The Critic will reply with one "
+        "of: SHIP IT, REVISE, or STOP. Quote the verdict in your messages.\n"
         "- If SHIP IT: produce the final docx.\n"
-        "- If REVISE: fix the listed issues (or explicitly record them as "
-        "open risks in the pack if they cannot be fixed before day 1), then "
-        "re-submit to the Critic. Repeat at most twice, then finalise.\n"
-        "- If STOP: still produce day1-readiness-pack.docx, but mark it "
-        "clearly as NOT READY on the first page, include the Critic's "
-        "reasoning, and report the stop to the user.\n"
+        "- If REVISE: fix the issues (consult the relevant specialist if "
+        "needed), then re-submit to the Critic. Repeat at most twice, then "
+        "finalise and list any unresolved issues in the pack's risks section.\n"
+        "- If STOP: still produce the docx, but make the STOP verdict and the "
+        "Critic's reasoning the first item of the executive summary, marked "
+        "as a blocker with the actions needed to unblock.\n"
+        "Always include a short 'Critic verdict' line in the final pack.\n"
     )
 
     client.beta.agents.update(
@@ -131,8 +121,8 @@ def main() -> None:
         multiagent={"type": "coordinator", "agents": new_roster},
     )
 
-    print("Coordinator roster updated. Now includes critic.")
-    print("Re-run run_onboarding.py to see the critic in action.")
+    print(f"Coordinator roster updated. Now includes critic.")
+    print("Run run_onboarding.py to see the critic in action.")
 
 
 if __name__ == "__main__":
