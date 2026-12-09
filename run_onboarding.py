@@ -1,14 +1,14 @@
 """
-Run the Deal Desk swarm against the synthetic RFP.
+Run the Hire-to-Onboard swarm against the synthetic new-hire profile.
 
-Inlines the RFP + past-wins + product-overview into the user message (simpler
+Inlines the new-hire profile + employees + IT catalog into the user message (simpler
 than Files API for hackathon-scale content). Streams events as they come in so
 you can watch the parallel thread fan-out — this is the demo, narrate it live.
 
 Saves the final transcript to outputs/.
 
 Usage:
-    python run_deal_desk.py
+    python run_onboarding.py
 """
 
 import os
@@ -20,22 +20,22 @@ from anthropic import Anthropic
 load_dotenv()
 
 
-RFP_PATH = Path("synthetic-data/rfp-acme-corp.md")
+PROFILE_PATH = Path("synthetic-data/new-hire-profile.md")
 SUPPORTING_FILES = [
-    Path("synthetic-data/past-wins.json"),
-    Path("synthetic-data/product-overview.md"),
+    Path("synthetic-data/employees.json"),
+    Path("synthetic-data/it-catalog.md"),
 ]
 OUTPUT_DIR = Path("outputs")
 
 
 def load_inputs_as_context() -> str:
     blocks = []
-    for path in [RFP_PATH, *SUPPORTING_FILES]:
+    for path in [PROFILE_PATH, *SUPPORTING_FILES]:
         if not path.exists():
             print(f"  WARNING: {path} missing — skipping")
             continue
         print(f"  including {path.name}")
-        blocks.append(f"=====  DOCUMENT: {path.name}  =====\n{path.read_text()}")
+        blocks.append(f"=====  DOCUMENT: {path.name}  =====\n{path.read_text(encoding='utf-8')}")
     return "\n\n".join(blocks)
 
 
@@ -54,27 +54,30 @@ def main() -> None:
 
     client = Anthropic()
 
-    print("Loading RFP + supporting docs...")
+    print("Loading new-hire profile + supporting docs...")
     context = load_inputs_as_context()
 
     print(f"\nStarting session against coordinator {coordinator_id}...")
     session = client.beta.sessions.create(
         agent=coordinator_id,
         environment_id=environment_id,
-        title="Deal Desk — Acme Corp RFP",
+        title="Hire-to-Onboard — day-1 readiness pack",
     )
     Path(".last_session_id").write_text(session.id)
 
     user_message = (
-        "An RFP has just landed. Please run the standard Deal Desk process:\n"
-        "1. Read the RFP yourself.\n"
-        "2. Delegate to all four specialists in parallel.\n"
-        "3. Synthesise their replies.\n"
-        "4. Produce the final proposal response as a branded Word document "
-        "if you have access to a docx skill; otherwise output the response "
-        "as a structured markdown document.\n\n"
+        "A new hire starts soon. Please run the standard onboarding process:\n"
+        "1. Read the new-hire profile, employees.json and it-catalog.md "
+        "yourself.\n"
+        "2. Delegate to all four specialists (recruiter, IT, buddy, welcome) "
+        "in parallel, in a SINGLE message - do not wait between them.\n"
+        "3. Synthesise their replies, cross-checking dates and availability.\n"
+        "4. If a Critic is on your roster, submit your draft to it before "
+        "finalising and act on its verdict.\n"
+        "5. Produce the day-1 readiness pack as a Wavestone-branded Word "
+        "document named day1-readiness-pack.docx.\n\n"
         "Specialists have their own skills attached for their respective "
-        "domains. Move fast — the RFP deadline is real.\n\n"
+        "domains. Move fast - day 1 is coming.\n\n"
         f"{context}"
     )
 
@@ -116,7 +119,7 @@ def main() -> None:
 
     OUTPUT_DIR.mkdir(exist_ok=True)
     transcript_path = OUTPUT_DIR / "coordinator-transcript.txt"
-    transcript_path.write_text("".join(final_text_parts))
+    transcript_path.write_text("".join(final_text_parts), encoding="utf-8")
     print(f"\nCoordinator transcript saved to {transcript_path}")
 
     # Pull every file the agents produced in the container

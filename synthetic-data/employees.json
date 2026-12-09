@@ -1,0 +1,13 @@
+{
+  "max_mentees_policy": 2,
+  "employees": [
+    {"id": "E001", "name": "Thomas Girard", "role": "Manager", "team": "CIR", "seniority_level": 6, "site": "Paris", "interests": ["DFIR", "cycling"], "current_mentees": 1, "available_dec_14": true, "is_new_hire_manager": true},
+    {"id": "E002", "name": "Nadia Benali", "role": "Senior Consultant", "team": "CIR", "seniority_level": 4, "site": "Paris", "interests": ["threat hunting", "trail running", "board games"], "current_mentees": 4, "available_dec_14": true, "is_new_hire_manager": false},
+    {"id": "E003", "name": "Hugo Petit", "role": "Senior Consultant", "team": "Threat Intelligence", "seniority_level": 4, "site": "Paris", "interests": ["threat hunting", "chess"], "current_mentees": 1, "available_dec_14": true, "is_new_hire_manager": false},
+    {"id": "E004", "name": "Sofia Rossi", "role": "Consultant", "team": "CIR", "seniority_level": 3, "site": "Paris", "interests": ["DFIR", "trail running"], "current_mentees": 0, "available_dec_14": false, "unavailable_reason": "Annual leave 2026-12-14 to 2026-12-24", "is_new_hire_manager": false},
+    {"id": "E005", "name": "Karim Haddad", "role": "Senior Manager", "team": "CIR", "seniority_level": 7, "site": "Paris", "interests": ["sailing"], "current_mentees": 2, "available_dec_14": true, "is_new_hire_manager": false},
+    {"id": "E006", "name": "Julie Fontaine", "role": "Senior Consultant", "team": "Cloud Security", "seniority_level": 4, "site": "Lyon", "interests": ["cloud", "board games"], "current_mentees": 0, "available_dec_14": true, "is_new_hire_manager": false},
+    {"id": "E007", "name": "Antoine Leroy", "role": "Consultant", "team": "Digital Identity", "seniority_level": 3, "site": "Paris", "interests": ["running", "photography"], "current_mentees": 1, "available_dec_14": true, "is_new_hire_manager": false},
+    {"id": "E008", "name": "Marie Dubois", "role": "Senior Consultant", "team": "CIR", "seniority_level": 5, "site": "Paris", "interests": ["DFIR", "yoga"], "current_mentees": 2, "available_dec_14": true, "is_new_hire_manager": false}
+  ]
+}

@@ -15,3 +15,12 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local state / outputs (per CLAUDE.md)
+.environment_id
+.specialist_ids.json
+.coordinator_id
+.skill_ids.json
+.last_session_id
+outputs/
+run.log

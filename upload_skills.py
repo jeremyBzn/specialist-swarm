@@ -23,9 +23,10 @@ from anthropic.lib import files_from_dir
 
 # Map skill directory name → specialist key that should get it
 SKILL_TO_SPECIALIST = {
-    "pricing-playbook": "pricing",
-    "legal-checklist":  "legal",
-    "competitive-intel": "competitive",
+    "offer-checklist":  "recruiter",
+    "it-provisioning":  "it",
+    "buddy-matching":   "buddy",
+    "welcome-voice":    "welcome",
 }
 
 
@@ -46,7 +47,7 @@ def main() -> None:
     print("Checking for existing skills...")
     existing_by_title: dict[str, str] = {}
     for page in client.beta.skills.list(source="custom"):
-        existing_by_title[page.display_title] = page.id
+        existing_by_title[page.display_name] = page.id
 
     uploaded: dict[str, str] = {}
 
@@ -66,7 +67,7 @@ def main() -> None:
         else:
             print(f"Uploading skill: {skill_name}...")
             skill = client.beta.skills.create(
-                display_title=display_title,
+                display_name=display_title,
                 files=files_from_dir(str(skill_dir)),
             )
             uploaded[skill_name] = skill.id
@@ -80,7 +81,7 @@ def main() -> None:
         current = client.beta.agents.retrieve(specialist_id)
         # Avoid duplicate attachment on re-run
         already_attached = any(
-            s.get("skill_id") == skill_id for s in (current.skills or [])
+            getattr(s, "skill_id", None) == skill_id for s in (current.skills or [])
         )
         if already_attached:
             print(f"  already attached ✓ (skipping)")
@@ -98,7 +99,7 @@ def main() -> None:
 
     Path(".skill_ids.json").write_text(json.dumps(uploaded, indent=2))
     print(f"\nUploaded {len(uploaded)} skills and attached them to specialists.")
-    print("Next: python run_deal_desk.py")
+    print("Next: python create_coordinator.py")
 
 
 if __name__ == "__main__":
